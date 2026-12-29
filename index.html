@@ -4,41 +4,204 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f6f6f6">
+<meta name="theme-color" content="#101116">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
 <title>Pixel Tracker</title>
 <style>
+:root{
+ color-scheme:dark;
+ --background:#101116;
+ --surface:#1B1E27;
+ --border:#30343E;
+ --pixel:#30343E;
+ --text:#E8E4E6;
+ --muted:#A5A9B5;
+ --accent:#702D40;
+ --highlight:#C46B80;
+}
 *{box-sizing:border-box}
-body{margin:0;background:#f6f6f6;color:#292929;font-family:system-ui,sans-serif}
-header{position:sticky;top:0;background:white;padding:14px;display:flex;align-items:center;justify-content:space-between;gap:6px;z-index:2}
+body{
+ margin:0;
+ background:var(--background);
+ color:var(--text);
+ font-family:system-ui,sans-serif;
+}
+header{
+ position:sticky;
+ top:0;
+ background:#171920;
+ border-bottom:1px solid var(--border);
+ padding:14px;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:6px;
+ z-index:2;
+}
+header strong{font-weight:600}
 main{max-width:850px;margin:auto;padding:14px}
 button,input{font:inherit}
-button{border:0;border-radius:10px;padding:10px;background:#e9eee9;color:#333;cursor:pointer}
-.primary{background:#80b88b;color:white}
-input{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;margin:6px 0}
-input[type=color]{width:48px;height:40px;padding:2px;flex-shrink:0}
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.card{background:white;border-radius:18px;padding:12px;box-shadow:0 3px 12px #0000000b}
-.card h3{font-size:14px;font-weight:500;margin:0 0 12px;overflow-wrap:anywhere}
-.preview{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px}
-.pixel{aspect-ratio:1;background:#e3e3e3;border-radius:3px;padding:0;min-width:0}
-.fullgrid{display:grid;grid-template-columns:20px repeat(12,minmax(0,1fr));gap:3px;align-items:center;text-align:center}
-.today{outline:1.5px solid #555}
-.legend{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}
-.swatch{width:20px;height:20px;border-radius:5px;display:inline-block;flex-shrink:0}
-.tag{display:flex;align-items:center;gap:8px;font-size:13px}
-.choice{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fafafa;border:2px solid transparent;margin:5px 0}
-.selected{border-color:#777;background:#f0f2ef}
-.actions{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}
-.datebar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:15px 0}
+button{
+ border:0;
+ border-radius:10px;
+ padding:10px;
+ background:#292D38;
+ color:var(--text);
+ cursor:pointer;
+}
+button:disabled{opacity:.4}
+button:active{filter:brightness(1.2)}
+.primary{background:var(--accent);color:white}
+input{
+ width:100%;
+ padding:12px;
+ border:1px solid #3B404D;
+ border-radius:10px;
+ margin:6px 0;
+ background:#15171E;
+ color:var(--text);
+}
+input[type=color]{
+ width:48px;
+ height:40px;
+ padding:2px;
+ flex-shrink:0;
+}
+.cards{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
+}
+.card{
+ background:var(--surface);
+ border:1px solid var(--border);
+ border-radius:18px;
+ padding:12px;
+}
+.card h3{
+ font-size:14px;
+ font-weight:500;
+ margin:0 0 12px;
+ overflow-wrap:anywhere;
+ cursor:pointer;
+}
+.preview{
+ display:grid;
+ grid-template-columns:repeat(12,minmax(0,1fr));
+ gap:2px;
+ cursor:pointer;
+}
+.pixel{
+ aspect-ratio:1;
+ background:var(--pixel);
+ border-radius:3px;
+ padding:0;
+ min-width:0;
+}
+.fullgrid{
+ display:grid;
+ grid-template-columns:20px repeat(12,minmax(0,1fr));
+ gap:3px;
+ align-items:center;
+ text-align:center;
+ margin-top:14px;
+}
+.today{outline:1.5px solid var(--highlight)}
+.legend{
+ display:flex;
+ flex-wrap:wrap;
+ gap:8px;
+ margin:15px 0;
+}
+.swatch{
+ width:20px;
+ height:20px;
+ border-radius:5px;
+ display:inline-block;
+ flex-shrink:0;
+}
+.tag{
+ display:flex;
+ align-items:center;
+ gap:8px;
+ font-size:13px;
+}
+.choice{
+ display:flex;
+ align-items:center;
+ gap:12px;
+ width:100%;
+ text-align:left;
+ background:#252832;
+ border:2px solid transparent;
+ margin:5px 0;
+}
+.choice span:last-child{margin-left:auto}
+.selected{
+ border-color:#B65A70;
+ background:#39232D;
+}
+.actions{
+ display:flex;
+ gap:7px;
+ flex-wrap:wrap;
+ margin:14px 0;
+}
+.datebar{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:8px;
+ margin:15px 0;
+}
 .datebar div{text-align:center}
-dialog{border:0;border-radius:20px;width:92%;max-width:460px;padding:20px;max-height:88dvh;overflow:auto}
-dialog::backdrop{background:#0006}
-h2{font-size:20px;font-weight:500;margin:0 0 14px}
-small{color:#777}
-#status{font-size:12px;color:#777;text-align:center;padding:10px}
-#login{max-width:380px;margin:50px auto;background:white;padding:20px;border-radius:20px}
-.addcard{min-height:150px;font-size:30px;background:white;border:1px dashed #ddd}
-.overview{width:100%;margin-top:12px;font-size:12px}
+dialog{
+ border:1px solid #393D49;
+ border-radius:20px;
+ width:92%;
+ max-width:460px;
+ padding:20px;
+ max-height:88dvh;
+ overflow:auto;
+ background:var(--surface);
+ color:var(--text);
+}
+dialog::backdrop{background:#000B}
+h2{
+ font-size:20px;
+ font-weight:500;
+ margin:0 0 14px;
+}
+small{color:var(--muted)}
+#status{
+ font-size:12px;
+ color:var(--muted);
+ text-align:center;
+ padding:10px;
+}
+#login{
+ max-width:380px;
+ margin:50px auto;
+ background:var(--surface);
+ border:1px solid var(--border);
+ padding:20px;
+ border-radius:20px;
+}
+.addcard{
+ min-height:150px;
+ font-size:30px;
+ background:#15171E;
+ border:1px dashed #414653;
+ color:var(--highlight);
+ border-radius:18px;
+}
+.overview{
+ width:100%;
+ margin-top:12px;
+ font-size:12px;
+}
+#dayError,#editError{color:#F09A9A}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -52,6 +215,7 @@ small{color:#777}
 </div>
 <button id="logout" hidden>Logg ut</button>
 </header>
+
 <main>
 <form id="login">
 <h2>Velkommen</h2>
@@ -59,7 +223,9 @@ small{color:#777}
 <input id="password" type="password" placeholder="Passord" required>
 <button class="primary">Logg inn</button>
 </form>
+
 <div id="status" role="status"></div>
+
 <section id="app" hidden>
 <div id="home">
 <div id="logs" class="cards"></div>
@@ -164,21 +330,29 @@ function btn(text,fn,cls){
  const b=el('button',text,cls);
  b.onclick=fn;return b;
 }
-function status(text){$('status').textContent=text}
+function status(text){
+ $('status').textContent=text;
+}
 function category(name,color){
  return {id:crypto.randomUUID(),name,color};
 }
 function key(d){
  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
-function parse(s){return new Date(s+'T12:00:00')}
-function today(){return key(new Date())}
+function parse(s){
+ return new Date(s+'T12:00:00');
+}
+function today(){
+ return key(new Date());
+}
 function shift(s,n){
- const d=parse(s);d.setDate(d.getDate()+n);return key(d);
+ const d=parse(s);
+ d.setDate(d.getDate()+n);
+ return key(d);
 }
 function paint(node,colors){
  const c=colors.filter(x=>/^#[0-9a-f]{6}$/i.test(x));
- node.style.background=!c.length?'#e3e3e3':
+ node.style.background=!c.length?'var(--pixel)':
  c.length===1?c[0]:
  `linear-gradient(135deg,${c.map((v,i)=>
  `${v} ${i*100/c.length}% ${(i+1)*100/c.length}%`
@@ -192,7 +366,8 @@ async function load(){
  const {data,error}=await db.from('pixel_logs')
  .select('*').eq('year',year).order('created_at');
  if(error)throw error;
- logs=data;render();
+ logs=data;
+ render();
  status('Synkronisert med skyen');
 }
 
@@ -200,17 +375,22 @@ async function insert(rows){
  const {error}=await db.from('pixel_logs').insert(rows);
  if(error)throw error;
 }
+
 async function update(id,changes){
  const {error}=await db.from('pixel_logs')
  .update(changes).eq('id',id).select().single();
  if(error)throw error;
 }
+
 async function run(fn){
  if(busy)return;
  busy=true;
  $('dayError').textContent='';
  $('editError').textContent='';
- try{await fn();await load()}
+ try{
+ await fn();
+ await load();
+ }
  catch(e){
  const msg='Feil: '+e.message;
  status(msg);
@@ -230,7 +410,8 @@ function makeGrid(log,full=false){
  if(full)grid.append(el('small',d));
  for(let m=1;m<=12;m++){
  if(d>new Date(log.year,m,0).getDate()){
- grid.append(el('span'));continue;
+ grid.append(el('span'));
+ continue;
  }
  const date=key(new Date(log.year,m-1,d));
  const p=full?btn('',()=>openDay(log,date)):el('span');
@@ -254,7 +435,10 @@ function render(){
  $('detail').hidden=!log;
  $('logs').replaceChildren();
  $('detail').replaceChildren();
- if(log){renderDetail(log);return}
+ if(log){
+ renderDetail(log);
+ return;
+ }
  for(const l of logs){
  const card=el('article',undefined,'card');
  const title=el('h3',l.name);
@@ -264,7 +448,9 @@ function render(){
  preview.onclick=()=>openDay(l,defaultDate(l));
  card.append(title,preview,daily,
  btn('Årsoversikt',()=>{
- detailId=l.id;render();window.scrollTo(0,0);
+ detailId=l.id;
+ render();
+ window.scrollTo(0,0);
  },'overview'));
  $('logs').append(card);
  }
@@ -274,7 +460,9 @@ function render(){
 function renderDetail(log){
  const panel=el('article',undefined,'card');
  panel.append(btn('‹ Tilbake',()=>{
- detailId=null;render();window.scrollTo(0,0);
+ detailId=null;
+ render();
+ window.scrollTo(0,0);
  }));
  panel.append(el('h2',log.name));
  panel.append(btn('Registrer dag',()=>openDay(log,defaultDate(log)),'primary'));
@@ -295,7 +483,8 @@ function renderDetail(log){
  if(!confirm('Kopiere kalenderen uten registreringer?'))return;
  await insert([{name:log.name,year:log.year+1,
  categories:log.categories,entries:{}}]);
- year=log.year+1;detailId=null;
+ year=log.year+1;
+ detailId=null;
  })),
  btn('Slett',()=>run(async()=>{
  if(!confirm('Slette kalenderen permanent?'))return;
@@ -304,7 +493,8 @@ function renderDetail(log){
  detailId=null;
  }))
  );
- panel.append(actions);$('detail').append(panel);
+ panel.append(actions);
+ $('detail').append(panel);
 }
 
 function openDay(log,date){
@@ -316,6 +506,7 @@ function openDay(log,date){
  setDate(date);
  $('dayDialog').showModal();
 }
+
 function setDate(date){
  if(!date||!date.startsWith(activeLog.year+'-'))return;
  activeDate=date;
@@ -331,16 +522,19 @@ function setDate(date){
  $('dayNext').disabled=date===`${activeLog.year}-12-31`;
  renderOptions();
 }
+
 function changeDate(date){
  if(busy)return;
  const old=activeLog.entries[activeDate]||[];
  if(JSON.stringify(old)!==JSON.stringify(selected)){
  if(!confirm('Bytte dato uten å lagre endringene?')){
- $('dateInput').value=activeDate;return;
+ $('dateInput').value=activeDate;
+ return;
  }}
  setDate(date);
  $('dateInput').value=activeDate;
 }
+
 $('dayPrev').onclick=()=>changeDate(shift(activeDate,-1));
 $('dayNext').onclick=()=>changeDate(shift(activeDate,1));
 $('dateInput').onchange=()=>changeDate($('dateInput').value);
@@ -364,12 +558,18 @@ function renderOptions(){
  el('span',selected.includes(c.id)?'✓':''));
  $('dayOptions').append(b);
  }}
+
 $('clearDay').onclick=()=>{
- if(!busy){selected=[];renderOptions()}
+ if(!busy){
+ selected=[];
+ renderOptions();
+ }
 };
+
 $('cancelDay').onclick=()=>{
  if(!busy)$('dayDialog').close();
 };
+
 $('saveDay').onclick=()=>run(async()=>{
  if(activeLog.name==='Ekstra pengebruk'&&selected.length>1)
  throw Error('Velg bare én beløpskategori');
@@ -388,23 +588,29 @@ function openEdit(log){
  for(const c of log?.categories||[])addCategoryRow(c);
  $('editDialog').showModal();
 }
-function addCategoryRow(c=category('','#B8A3E0')){
+
+function addCategoryRow(c=category('','#A94D60')){
  const row=el('div');
  row.style.cssText='display:flex;align-items:center;gap:6px';
  row.dataset.id=c.id;
  const color=el('input');
- color.type='color';color.value=c.color;
+ color.type='color';
+ color.value=c.color;
  const name=el('input');
- name.value=c.name;name.placeholder='Kategori';
+ name.value=c.name;
+ name.placeholder='Kategori';
  row.append(color,name,btn('×',()=>{
  if(confirm('Fjerne kategorien og dens registreringer?'))row.remove();
  }));
  $('categoryEditor').append(row);
 }
+
 $('addCategory').onclick=()=>addCategoryRow();
+
 $('cancelEdit').onclick=()=>{
  if(!busy)$('editDialog').close();
 };
+
 $('saveEdit').onclick=()=>run(async()=>{
  const name=$('logName').value.trim();
  if(!name)throw Error('Skriv inn et navn');
@@ -427,23 +633,39 @@ $('templates').onclick=()=>run(async()=>{
  categories:items.map(([n,c])=>category(n,c)),entries:{}}));
  if(rows.length)await insert(rows);
 });
-$('prev').onclick=()=>run(async()=>{year--;detailId=null});
-$('next').onclick=()=>run(async()=>{year++;detailId=null});
+
+$('prev').onclick=()=>run(async()=>{
+ year--;
+ detailId=null;
+});
+
+$('next').onclick=()=>run(async()=>{
+ year++;
+ detailId=null;
+});
 
 $('backup').onclick=async()=>{
  const {data,error}=await db.from('pixel_logs').select('*');
- if(error){status(error.message);return}
+ if(error){
+ status(error.message);
+ return;
+ }
  const rows=data.map(({name,year,categories,entries})=>
  ({name,year,categories,entries}));
  const blob=new Blob([JSON.stringify(rows)],{type:'application/json'});
  const url=URL.createObjectURL(blob);
  const a=el('a');
- a.href=url;a.download='pixel-backup.json';a.click();
+ a.href=url;
+ a.download='pixel-backup.json';
+ a.click();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
+
 $('restore').onclick=()=>$('file').click();
+
 $('file').onchange=()=>run(async()=>{
- const file=$('file').files[0];if(!file)return;
+ const file=$('file').files[0];
+ if(!file)return;
  const rows=JSON.parse(await file.text());
  if(!Array.isArray(rows)||!rows.every(r=>
  typeof r.name==='string'&&Number.isInteger(r.year)&&
@@ -466,11 +688,13 @@ $('login').onsubmit=async e=>{
  if(error)status(error.message);
  else $('password').value='';
 };
+
 $('logout').onclick=async()=>{
  if(busy)return;
  const {error}=await db.auth.signOut();
  if(error)status(error.message);
 };
+
 db.auth.onAuthStateChange((event,session)=>{
  const previous=user?.id;
  user=session?.user||null;
@@ -482,7 +706,9 @@ db.auth.onAuthStateChange((event,session)=>{
  if(previous!==user.id||event==='INITIAL_SESSION')
  setTimeout(()=>run(async()=>{}),0);
  }else{
- logs=[];detailId=null;activeLog=null;
+ logs=[];
+ detailId=null;
+ activeLog=null;
  $('logs').replaceChildren();
  $('detail').replaceChildren();
  for(const id of ['dayDialog','editDialog'])
