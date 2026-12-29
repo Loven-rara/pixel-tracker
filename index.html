@@ -1,0 +1,360 @@
+
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f6f6">
+<title>Pixel Tracker</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f6f6;color:#292929;font-family:system-ui,sans-serif}
+header{position:sticky;top:0;background:white;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;z-index:2}
+button,input{font:inherit}
+button{border:0;border-radius:10px;padding:10px;background:#e9eee9;color:#333;cursor:pointer}
+.primary{background:#80b88b;color:white}
+main{max-width:850px;margin:auto;padding:16px}
+.card{background:white;border-radius:20px;padding:18px;margin-bottom:16px;box-shadow:0 3px 12px #0000000a}
+input{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;margin:6px 0}
+input[type=color]{width:45px;height:38px;padding:2px}
+h2{font-size:19px;font-weight:500;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:20px repeat(12,minmax(0,1fr));gap:3px;align-items:center;text-align:center}
+.pixel{padding:0;aspect-ratio:1;border-radius:4px;background:#e3e3e3;min-width:0}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.tag{display:flex;align-items:center;gap:6px;background:#fafafa;font-size:12px}
+.swatch{width:17px;height:17px;border-radius:4px;display:inline-block}
+.selected{outline:2px solid #555}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:15px}
+dialog{border:0;border-radius:20px;width:90%;max-width:420px;padding:22px}
+dialog::backdrop{background:#0006}
+#status{font-size:12px;text-align:center;padding:8px;color:#666}
+#login{max-width:380px;margin:50px auto}
+small{color:#777}
+</style>
+</head>
+<body>
+<header>
+<strong>▦ Pixel Tracker</strong>
+<div id="navigation" hidden>
+<button id="prev">‹</button>
+<span id="year"></span>
+<button id="next">›</button>
+</div>
+<button id="logout" hidden>Logg ut</button>
+</header>
+<main>
+<div id="login" class="card">
+<h2>Velkommen</h2>
+<input id="email" type="email" placeholder="E-post">
+<input id="password" type="password" placeholder="Passord">
+<button class="primary" id="signin">Logg inn</button>
+</div>
+<div id="status" role="status"></div>
+<section id="app" hidden>
+<div id="logs"></div>
+<div class="actions">
+<button id="add" class="primary">+ Ny kalender</button>
+<button id="templates">Legg til standardmaler</button>
+<button id="backup">Sikkerhetskopi</button>
+<button id="restore">Importer</button>
+</div>
+<input type="file" id="file" accept=".json" hidden>
+</section>
+</main>
+<dialog id="dayDialog">
+<h2 id="dayTitle"></h2>
+<small>Velg én eller flere kategorier.</small>
+<div id="dayOptions" class="legend"></div>
+<div class="actions">
+<button id="clearDay">Tøm</button>
+<button id="saveDay" class="primary">Lagre</button>
+<button id="cancelDay">Avbryt</button>
+</div>
+</dialog>
+<dialog id="editDialog">
+<h2>Rediger kalender</h2>
+<input id="logName" placeholder="Kalendernavn">
+<div id="categoryEditor"></div>
+<div class="actions">
+<button id="addCategory">+ Kategori</button>
+<button id="saveEdit" class="primary">Lagre</button>
+<button id="cancelEdit">Avbryt</button>
+</div>
+</dialog>
+<script type="module">
+import {createClient} from
+'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const db=createClient(
+'https://dldylsrrzpwuidvoplgy.supabase.co',
+'sb_publishable_z_8B3P9lhlH7UqqSN657jQ_ciAdnB6T'
+);
+
+const $=id=>document.getElementById(id);
+let year=new Date().getFullYear();
+let logs=[],user=null,activeLog=null,activeDate=null;
+let selected=[],editing=null,busy=false;
+
+const templates=[
+['Ekstra pengebruk',[
+['Ingenting','#9DCCA5'],
+['Under 100 kr','#D1E5A1'],
+['100–200 kr','#F4DF8B'],
+['200–500 kr','#F5B77F'],
+['500–1000 kr','#ED8D89'],
+['Over 1000 kr','#C45D78']]],
+['Hobby/aktiviteter',[
+['Lesing','#F4D9E3'],
+['Scrapbooking','#EAB2C8'],
+['Annen kunst','#D68EAE'],
+['Matlaging/baking','#B85D87'],
+['Gåing','#E4D8F5'],
+['Trening','#C8AFE6'],
+['Ut og gjøre noe','#AE89D2'],
+['Besøk','#8D63B5'],
+['Spilling','#69438F'],
+['Ingenting','#DAD7DE']]],
+['Smerter',[
+['Ingen smerter/symp','#DCE8C5'],
+['Litt hodepine','#F5E5A0'],
+['Veldig hodepine','#F3BA76'],
+['Kanskje migrene','#F09A83'],
+['Plain migrene','#DF7185'],
+['Migrene med kvalme','#C05C92'],
+['Migrene med aura','#9254A3'],
+['Mensen','#B7A0DE'],
+['Mage','#8BA8DC'],
+['Klumsethet / hjernetåke','#79C5B8'],
+['Stiv nakke','#B8DDB5'],
+['Annet','#A5CEDF']]]
+];
+
+function status(text){$('status').textContent=text}
+function button(text,fn){
+ const b=document.createElement('button');
+ b.textContent=text;b.onclick=fn;return b;
+}
+function category(name,color){
+ return {id:crypto.randomUUID(),name,color};
+}
+function colorValid(c){
+ return /^#[0-9a-f]{6}$/i.test(c);
+}
+function paint(el,colors){
+ const safe=colors.filter(colorValid);
+ el.style.background=safe.length===0?'#e3e3e3':
+ safe.length===1?safe[0]:
+ `linear-gradient(135deg,${safe.map((c,i)=>
+ `${c} ${i*100/safe.length}% ${(i+1)*100/safe.length}%`
+ ).join(',')})`;
+}
+
+async function load(){
+ if(!user)return;
+ $('year').textContent=year;
+ status('Henter kalendere …');
+ const {data,error}=await db.from('pixel_logs')
+ .select('*').eq('year',year).order('created_at');
+ if(error){status(error.message);return}
+ logs=data;render();status('Synkronisert med skyen');
+}
+
+async function insert(rows){
+ const {error}=await db.from('pixel_logs').insert(rows);
+ if(error)throw error;
+}
+async function update(id,changes){
+ const {error}=await db.from('pixel_logs')
+ .update(changes).eq('id',id).select().single();
+ if(error)throw error;
+}
+async function run(fn){
+ if(busy)return;
+ busy=true;
+ try{await fn();await load()}
+ catch(e){status('Feil: '+e.message)}
+ finally{busy=false}
+}
+
+function render(){
+ $('logs').replaceChildren();
+ for(const log of logs){
+ const card=document.createElement('article');
+ card.className='card';
+ const title=document.createElement('h2');
+ title.textContent=log.name;card.append(title);
+ const grid=document.createElement('div');
+ grid.className='grid';
+ grid.append(document.createElement('span'));
+ for(const m of 'JFMAMJJASOND'){
+ const s=document.createElement('small');
+ s.textContent=m;grid.append(s);
+ }
+ for(let d=1;d<=31;d++){
+ const label=document.createElement('small');
+ label.textContent=d;grid.append(label);
+ for(let m=1;m<=12;m++){
+ if(d>new Date(year,m,0).getDate()){
+ grid.append(document.createElement('span'));continue;
+ }
+ const date=`${year}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+ const p=button('',()=>openDay(log,date));
+ p.className='pixel';p.setAttribute('aria-label',date);
+ const ids=log.entries[date]||[];
+ paint(p,ids.map(id=>log.categories.find(c=>c.id===id)?.color||''));
+ grid.append(p);
+ }}
+ card.append(grid);
+ const legend=document.createElement('div');
+ legend.className='legend';
+ for(const c of log.categories){
+ const tag=document.createElement('span');
+ tag.className='tag';
+ const sw=document.createElement('span');
+ sw.className='swatch';paint(sw,[c.color]);
+ tag.append(sw,document.createTextNode(c.name));
+ legend.append(tag);
+ }
+ card.append(legend);
+ const actions=document.createElement('div');
+ actions.className='actions';
+ actions.append(
+ button('Rediger',()=>openEdit(log)),
+ button('Kopier til neste år',()=>run(async()=>{
+ await insert([{name:log.name,year:log.year+1,
+ categories:log.categories,entries:{}}]);
+ year=log.year+1;
+ })),
+ button('Slett',()=>run(async()=>{
+ if(!confirm('Slette denne kalenderen permanent?'))return;
+ const {error}=await db.from('pixel_logs').delete().eq('id',log.id);
+ if(error)throw error;
+ }))
+ );
+ card.append(actions);$('logs').append(card);
+ }
+}
+
+function openDay(log,date){
+ activeLog=log;activeDate=date;
+ selected=[...(log.entries[date]||[])];
+ $('dayTitle').textContent=date;
+ renderOptions();$('dayDialog').showModal();
+}
+function renderOptions(){
+ $('dayOptions').replaceChildren();
+ for(const c of activeLog.categories){
+ const b=button(c.name,()=>{
+ selected=selected.includes(c.id)?
+ selected.filter(id=>id!==c.id):[...selected,c.id];
+ renderOptions();
+ });
+ b.className='tag'+(selected.includes(c.id)?' selected':'');
+ const sw=document.createElement('span');
+ sw.className='swatch';paint(sw,[c.color]);b.prepend(sw);
+ $('dayOptions').append(b);
+ }}
+$('clearDay').onclick=()=>{selected=[];renderOptions()};
+$('cancelDay').onclick=()=>$('dayDialog').close();
+$('saveDay').onclick=()=>run(async()=>{
+ const entries={...activeLog.entries};
+ if(selected.length)entries[activeDate]=selected;
+ else delete entries[activeDate];
+ await update(activeLog.id,{entries});
+ $('dayDialog').close();
+});
+
+function openEdit(log){
+ editing=log;
+ $('logName').value=log?.name||'';
+ $('categoryEditor').replaceChildren();
+ for(const c of log?.categories||[])addCategoryRow(c);
+ $('editDialog').showModal();
+}
+function addCategoryRow(c=category('','#B8A3E0')){
+ const row=document.createElement('div');
+ row.style.cssText='display:flex;align-items:center;gap:6px';
+ row.dataset.id=c.id;
+ const color=document.createElement('input');
+ color.type='color';color.value=c.color;
+ const name=document.createElement('input');
+ name.value=c.name;name.placeholder='Kategori';
+ row.append(color,name,button('×',()=>{
+ if(confirm('Fjerne kategorien?'))row.remove();
+ }));
+ $('categoryEditor').append(row);
+}
+$('addCategory').onclick=()=>addCategoryRow();
+$('cancelEdit').onclick=()=>$('editDialog').close();
+$('saveEdit').onclick=()=>run(async()=>{
+ const name=$('logName').value.trim();
+ if(!name)throw Error('Skriv inn et navn');
+ const categories=[...$('categoryEditor').children].map(row=>({
+ id:row.dataset.id,
+ color:row.children[0].value,
+ name:row.children[1].value.trim()
+ })).filter(c=>c.name);
+ if(editing){
+ const entries=Object.fromEntries(
+ Object.entries(editing.entries).map(([date,ids])=>
+ [date,ids.filter(id=>categories.some(c=>c.id===id))]));
+ await update(editing.id,{name,categories,entries});
+ }else await insert([{name,year,categories,entries:{}}]);
+ $('editDialog').close();
+});
+
+$('add').onclick=()=>openEdit(null);
+$('templates').onclick=()=>run(async()=>{
+ const rows=templates.filter(([name])=>!logs.some(l=>l.name===name))
+ .map(([name,items])=>({name,year,
+ categories:items.map(([n,c])=>category(n,c)),entries:{}}));
+ if(rows.length)await insert(rows);
+});
+$('prev').onclick=()=>{if(!busy){year--;load()}};
+$('next').onclick=()=>{if(!busy){year++;load()}};
+
+$('backup').onclick=async()=>{
+ const {data,error}=await db.from('pixel_logs').select('*');
+ if(error){status(error.message);return}
+ const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;a.download='pixel-backup.json';a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$('restore').onclick=()=>$('file').click();
+$('file').onchange=()=>run(async()=>{
+ const file=$('file').files[0];if(!file)return;
+ const rows=JSON.parse(await file.text());
+ if(!Array.isArray(rows))throw Error('Ugyldig sikkerhetskopi');
+ if(!confirm('Importere som nye kalendere?'))return;
+ await insert(rows.map(({name,year,categories,entries})=>
+ ({name,year,categories,entries})));
+ $('file').value='';
+});
+
+$('signin').onclick=async()=>{
+ status('Logger inn …');
+ const {error}=await db.auth.signInWithPassword({
+ email:$('email').value.trim(),
+ password:$('password').value
+ });
+ if(error)status(error.message);
+ else $('password').value='';
+};
+$('logout').onclick=async()=>{
+ const {error}=await db.auth.signOut();
+ if(error)status(error.message);
+};
+db.auth.onAuthStateChange((event,session)=>{
+ user=session?.user||null;
+ $('login').hidden=!!user;
+ $('app').hidden=!user;
+ $('navigation').hidden=!user;
+ $('logout').hidden=!user;
+ if(user)setTimeout(load,0);
+ else{logs=[];$('logs').replaceChildren();status('')}
+});
+</script>
+</body>
+</html>
