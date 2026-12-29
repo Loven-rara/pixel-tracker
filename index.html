@@ -3,33 +3,43 @@
 <html lang="no">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f6f6f6">
 <title>Pixel Tracker</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f6f6f6;color:#292929;font-family:system-ui,sans-serif}
-header{position:sticky;top:0;background:white;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;z-index:2}
+header{position:sticky;top:0;background:white;padding:14px;display:flex;align-items:center;justify-content:space-between;gap:6px;z-index:2}
+main{max-width:850px;margin:auto;padding:14px}
 button,input{font:inherit}
 button{border:0;border-radius:10px;padding:10px;background:#e9eee9;color:#333;cursor:pointer}
 .primary{background:#80b88b;color:white}
-main{max-width:850px;margin:auto;padding:16px}
-.card{background:white;border-radius:20px;padding:18px;margin-bottom:16px;box-shadow:0 3px 12px #0000000a}
 input{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;margin:6px 0}
-input[type=color]{width:45px;height:38px;padding:2px}
-h2{font-size:19px;font-weight:500;margin:0 0 16px}
-.grid{display:grid;grid-template-columns:20px repeat(12,minmax(0,1fr));gap:3px;align-items:center;text-align:center}
-.pixel{padding:0;aspect-ratio:1;border-radius:4px;background:#e3e3e3;min-width:0}
-.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.tag{display:flex;align-items:center;gap:6px;background:#fafafa;font-size:12px}
-.swatch{width:17px;height:17px;border-radius:4px;display:inline-block}
-.selected{outline:2px solid #555}
-.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:15px}
-dialog{border:0;border-radius:20px;width:90%;max-width:420px;padding:22px}
+input[type=color]{width:48px;height:40px;padding:2px;flex-shrink:0}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{background:white;border-radius:18px;padding:12px;box-shadow:0 3px 12px #0000000b}
+.card h3{font-size:14px;font-weight:500;margin:0 0 12px;overflow-wrap:anywhere}
+.preview{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px}
+.pixel{aspect-ratio:1;background:#e3e3e3;border-radius:3px;padding:0;min-width:0}
+.fullgrid{display:grid;grid-template-columns:20px repeat(12,minmax(0,1fr));gap:3px;align-items:center;text-align:center}
+.today{outline:1.5px solid #555}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}
+.swatch{width:20px;height:20px;border-radius:5px;display:inline-block;flex-shrink:0}
+.tag{display:flex;align-items:center;gap:8px;font-size:13px}
+.choice{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fafafa;border:2px solid transparent;margin:5px 0}
+.selected{border-color:#777;background:#f0f2ef}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}
+.datebar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:15px 0}
+.datebar div{text-align:center}
+dialog{border:0;border-radius:20px;width:92%;max-width:460px;padding:20px;max-height:88dvh;overflow:auto}
 dialog::backdrop{background:#0006}
-#status{font-size:12px;text-align:center;padding:8px;color:#666}
-#login{max-width:380px;margin:50px auto}
+h2{font-size:20px;font-weight:500;margin:0 0 14px}
 small{color:#777}
+#status{font-size:12px;color:#777;text-align:center;padding:10px}
+#login{max-width:380px;margin:50px auto;background:white;padding:20px;border-radius:20px}
+.addcard{min-height:150px;font-size:30px;background:white;border:1px dashed #ddd}
+.overview{width:100%;margin-top:12px;font-size:12px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -43,34 +53,47 @@ small{color:#777}
 <button id="logout" hidden>Logg ut</button>
 </header>
 <main>
-<div id="login" class="card">
+<form id="login">
 <h2>Velkommen</h2>
-<input id="email" type="email" placeholder="E-post">
-<input id="password" type="password" placeholder="Passord">
-<button class="primary" id="signin">Logg inn</button>
-</div>
+<input id="email" type="email" placeholder="E-post" required>
+<input id="password" type="password" placeholder="Passord" required>
+<button class="primary">Logg inn</button>
+</form>
 <div id="status" role="status"></div>
 <section id="app" hidden>
-<div id="logs"></div>
+<div id="home">
+<div id="logs" class="cards"></div>
 <div class="actions">
-<button id="add" class="primary">+ Ny kalender</button>
-<button id="templates">Legg til standardmaler</button>
+<button id="templates">Standardmaler</button>
 <button id="backup">Sikkerhetskopi</button>
 <button id="restore">Importer</button>
 </div>
+</div>
+<div id="detail" hidden></div>
 <input type="file" id="file" accept=".json" hidden>
 </section>
 </main>
+
 <dialog id="dayDialog">
-<h2 id="dayTitle"></h2>
-<small>Velg én eller flere kategorier.</small>
-<div id="dayOptions" class="legend"></div>
+<h2 id="dayName"></h2>
+<div class="datebar">
+<button id="dayPrev">‹</button>
+<div>
+<strong id="relativeDate"></strong>
+<div><small id="dayTitle"></small></div>
+</div>
+<button id="dayNext">›</button>
+</div>
+<input id="dateInput" type="date">
+<div id="dayOptions"></div>
 <div class="actions">
 <button id="clearDay">Tøm</button>
 <button id="saveDay" class="primary">Lagre</button>
 <button id="cancelDay">Avbryt</button>
 </div>
+<div id="dayError" role="status"></div>
 </dialog>
+
 <dialog id="editDialog">
 <h2>Rediger kalender</h2>
 <input id="logName" placeholder="Kalendernavn">
@@ -80,7 +103,9 @@ small{color:#777}
 <button id="saveEdit" class="primary">Lagre</button>
 <button id="cancelEdit">Avbryt</button>
 </div>
+<div id="editError" role="status"></div>
 </dialog>
+
 <script type="module">
 import {createClient} from
 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
@@ -92,8 +117,8 @@ const db=createClient(
 
 const $=id=>document.getElementById(id);
 let year=new Date().getFullYear();
-let logs=[],user=null,activeLog=null,activeDate=null;
-let selected=[],editing=null,busy=false;
+let user=null,logs=[],busy=false,detailId=null;
+let activeLog=null,activeDate=null,selected=[],editing=null;
 
 const templates=[
 ['Ekstra pengebruk',[
@@ -129,23 +154,34 @@ const templates=[
 ['Annet','#A5CEDF']]]
 ];
 
-function status(text){$('status').textContent=text}
-function button(text,fn){
- const b=document.createElement('button');
- b.textContent=text;b.onclick=fn;return b;
+function el(tag,text,cls){
+ const n=document.createElement(tag);
+ if(text!==undefined)n.textContent=text;
+ if(cls)n.className=cls;
+ return n;
 }
+function btn(text,fn,cls){
+ const b=el('button',text,cls);
+ b.onclick=fn;return b;
+}
+function status(text){$('status').textContent=text}
 function category(name,color){
  return {id:crypto.randomUUID(),name,color};
 }
-function colorValid(c){
- return /^#[0-9a-f]{6}$/i.test(c);
+function key(d){
+ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
-function paint(el,colors){
- const safe=colors.filter(colorValid);
- el.style.background=safe.length===0?'#e3e3e3':
- safe.length===1?safe[0]:
- `linear-gradient(135deg,${safe.map((c,i)=>
- `${c} ${i*100/safe.length}% ${(i+1)*100/safe.length}%`
+function parse(s){return new Date(s+'T12:00:00')}
+function today(){return key(new Date())}
+function shift(s,n){
+ const d=parse(s);d.setDate(d.getDate()+n);return key(d);
+}
+function paint(node,colors){
+ const c=colors.filter(x=>/^#[0-9a-f]{6}$/i.test(x));
+ node.style.background=!c.length?'#e3e3e3':
+ c.length===1?c[0]:
+ `linear-gradient(135deg,${c.map((v,i)=>
+ `${v} ${i*100/c.length}% ${(i+1)*100/c.length}%`
  ).join(',')})`;
 }
 
@@ -155,8 +191,9 @@ async function load(){
  status('Henter kalendere …');
  const {data,error}=await db.from('pixel_logs')
  .select('*').eq('year',year).order('created_at');
- if(error){status(error.message);return}
- logs=data;render();status('Synkronisert med skyen');
+ if(error)throw error;
+ logs=data;render();
+ status('Synkronisert med skyen');
 }
 
 async function insert(rows){
@@ -171,92 +208,171 @@ async function update(id,changes){
 async function run(fn){
  if(busy)return;
  busy=true;
+ $('dayError').textContent='';
+ $('editError').textContent='';
  try{await fn();await load()}
- catch(e){status('Feil: '+e.message)}
+ catch(e){
+ const msg='Feil: '+e.message;
+ status(msg);
+ if($('dayDialog').open)$('dayError').textContent=msg;
+ if($('editDialog').open)$('editError').textContent=msg;
+ }
  finally{busy=false}
 }
 
-function render(){
- $('logs').replaceChildren();
- for(const log of logs){
- const card=document.createElement('article');
- card.className='card';
- const title=document.createElement('h2');
- title.textContent=log.name;card.append(title);
- const grid=document.createElement('div');
- grid.className='grid';
- grid.append(document.createElement('span'));
- for(const m of 'JFMAMJJASOND'){
- const s=document.createElement('small');
- s.textContent=m;grid.append(s);
+function makeGrid(log,full=false){
+ const grid=el('div',undefined,full?'fullgrid':'preview');
+ if(full){
+ grid.append(el('span'));
+ for(const m of 'JFMAMJJASOND')grid.append(el('small',m));
  }
  for(let d=1;d<=31;d++){
- const label=document.createElement('small');
- label.textContent=d;grid.append(label);
+ if(full)grid.append(el('small',d));
  for(let m=1;m<=12;m++){
- if(d>new Date(year,m,0).getDate()){
- grid.append(document.createElement('span'));continue;
+ if(d>new Date(log.year,m,0).getDate()){
+ grid.append(el('span'));continue;
  }
- const date=`${year}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
- const p=button('',()=>openDay(log,date));
- p.className='pixel';p.setAttribute('aria-label',date);
+ const date=key(new Date(log.year,m-1,d));
+ const p=full?btn('',()=>openDay(log,date)):el('span');
+ p.className='pixel'+(date===today()?' today':'');
+ p.setAttribute('aria-label',date);
  const ids=log.entries[date]||[];
  paint(p,ids.map(id=>log.categories.find(c=>c.id===id)?.color||''));
  grid.append(p);
  }}
- card.append(grid);
- const legend=document.createElement('div');
- legend.className='legend';
+ return grid;
+}
+
+function defaultDate(log){
+ return log.year===new Date().getFullYear()?today():
+ `${log.year}-01-01`;
+}
+
+function render(){
+ const log=logs.find(l=>l.id===detailId);
+ $('home').hidden=!!log;
+ $('detail').hidden=!log;
+ $('logs').replaceChildren();
+ $('detail').replaceChildren();
+ if(log){renderDetail(log);return}
+ for(const l of logs){
+ const card=el('article',undefined,'card');
+ const title=el('h3',l.name);
+ const preview=makeGrid(l);
+ const daily=btn('Registrer',()=>openDay(l,defaultDate(l)),'overview primary');
+ title.onclick=()=>openDay(l,defaultDate(l));
+ preview.onclick=()=>openDay(l,defaultDate(l));
+ card.append(title,preview,daily,
+ btn('Årsoversikt',()=>{
+ detailId=l.id;render();window.scrollTo(0,0);
+ },'overview'));
+ $('logs').append(card);
+ }
+ $('logs').append(btn('+',()=>openEdit(null),'addcard'));
+}
+
+function renderDetail(log){
+ const panel=el('article',undefined,'card');
+ panel.append(btn('‹ Tilbake',()=>{
+ detailId=null;render();window.scrollTo(0,0);
+ }));
+ panel.append(el('h2',log.name));
+ panel.append(btn('Registrer dag',()=>openDay(log,defaultDate(log)),'primary'));
+ panel.append(makeGrid(log,true));
+ const legend=el('div',undefined,'legend');
  for(const c of log.categories){
- const tag=document.createElement('span');
- tag.className='tag';
- const sw=document.createElement('span');
- sw.className='swatch';paint(sw,[c.color]);
+ const tag=el('span',undefined,'tag');
+ const sw=el('span',undefined,'swatch');
+ paint(sw,[c.color]);
  tag.append(sw,document.createTextNode(c.name));
  legend.append(tag);
  }
- card.append(legend);
- const actions=document.createElement('div');
- actions.className='actions';
+ panel.append(legend);
+ const actions=el('div',undefined,'actions');
  actions.append(
- button('Rediger',()=>openEdit(log)),
- button('Kopier til neste år',()=>run(async()=>{
+ btn('Rediger',()=>openEdit(log)),
+ btn('Kopier til neste år',()=>run(async()=>{
+ if(!confirm('Kopiere kalenderen uten registreringer?'))return;
  await insert([{name:log.name,year:log.year+1,
  categories:log.categories,entries:{}}]);
- year=log.year+1;
+ year=log.year+1;detailId=null;
  })),
- button('Slett',()=>run(async()=>{
- if(!confirm('Slette denne kalenderen permanent?'))return;
+ btn('Slett',()=>run(async()=>{
+ if(!confirm('Slette kalenderen permanent?'))return;
  const {error}=await db.from('pixel_logs').delete().eq('id',log.id);
  if(error)throw error;
+ detailId=null;
  }))
  );
- card.append(actions);$('logs').append(card);
- }
+ panel.append(actions);$('detail').append(panel);
 }
 
 function openDay(log,date){
- activeLog=log;activeDate=date;
- selected=[...(log.entries[date]||[])];
- $('dayTitle').textContent=date;
- renderOptions();$('dayDialog').showModal();
+ activeLog=log;
+ $('dayName').textContent=log.name;
+ $('dayError').textContent='';
+ $('dateInput').min=`${log.year}-01-01`;
+ $('dateInput').max=`${log.year}-12-31`;
+ setDate(date);
+ $('dayDialog').showModal();
 }
+function setDate(date){
+ if(!date||!date.startsWith(activeLog.year+'-'))return;
+ activeDate=date;
+ selected=[...(activeLog.entries[date]||[])];
+ $('dateInput').value=date;
+ $('dayTitle').textContent=parse(date).toLocaleDateString('nb-NO',{
+ day:'numeric',month:'long',year:'numeric'
+ });
+ $('relativeDate').textContent=date===today()?'I dag':
+ date===shift(today(),-1)?'I går':
+ parse(date).toLocaleDateString('nb-NO',{weekday:'long'});
+ $('dayPrev').disabled=date===`${activeLog.year}-01-01`;
+ $('dayNext').disabled=date===`${activeLog.year}-12-31`;
+ renderOptions();
+}
+function changeDate(date){
+ if(busy)return;
+ const old=activeLog.entries[activeDate]||[];
+ if(JSON.stringify(old)!==JSON.stringify(selected)){
+ if(!confirm('Bytte dato uten å lagre endringene?')){
+ $('dateInput').value=activeDate;return;
+ }}
+ setDate(date);
+ $('dateInput').value=activeDate;
+}
+$('dayPrev').onclick=()=>changeDate(shift(activeDate,-1));
+$('dayNext').onclick=()=>changeDate(shift(activeDate,1));
+$('dateInput').onchange=()=>changeDate($('dateInput').value);
+
 function renderOptions(){
  $('dayOptions').replaceChildren();
  for(const c of activeLog.categories){
- const b=button(c.name,()=>{
+ const b=btn('',()=>{
+ if(busy)return;
+ if(activeLog.name==='Ekstra pengebruk'){
+ selected=selected.includes(c.id)?[]:[c.id];
+ }else{
  selected=selected.includes(c.id)?
  selected.filter(id=>id!==c.id):[...selected,c.id];
+ }
  renderOptions();
- });
- b.className='tag'+(selected.includes(c.id)?' selected':'');
- const sw=document.createElement('span');
- sw.className='swatch';paint(sw,[c.color]);b.prepend(sw);
+ },'choice'+(selected.includes(c.id)?' selected':''));
+ const sw=el('span',undefined,'swatch');
+ paint(sw,[c.color]);
+ b.append(sw,el('span',c.name),
+ el('span',selected.includes(c.id)?'✓':''));
  $('dayOptions').append(b);
  }}
-$('clearDay').onclick=()=>{selected=[];renderOptions()};
-$('cancelDay').onclick=()=>$('dayDialog').close();
+$('clearDay').onclick=()=>{
+ if(!busy){selected=[];renderOptions()}
+};
+$('cancelDay').onclick=()=>{
+ if(!busy)$('dayDialog').close();
+};
 $('saveDay').onclick=()=>run(async()=>{
+ if(activeLog.name==='Ekstra pengebruk'&&selected.length>1)
+ throw Error('Velg bare én beløpskategori');
  const entries={...activeLog.entries};
  if(selected.length)entries[activeDate]=selected;
  else delete entries[activeDate];
@@ -266,32 +382,34 @@ $('saveDay').onclick=()=>run(async()=>{
 
 function openEdit(log){
  editing=log;
+ $('editError').textContent='';
  $('logName').value=log?.name||'';
  $('categoryEditor').replaceChildren();
  for(const c of log?.categories||[])addCategoryRow(c);
  $('editDialog').showModal();
 }
 function addCategoryRow(c=category('','#B8A3E0')){
- const row=document.createElement('div');
+ const row=el('div');
  row.style.cssText='display:flex;align-items:center;gap:6px';
  row.dataset.id=c.id;
- const color=document.createElement('input');
+ const color=el('input');
  color.type='color';color.value=c.color;
- const name=document.createElement('input');
+ const name=el('input');
  name.value=c.name;name.placeholder='Kategori';
- row.append(color,name,button('×',()=>{
- if(confirm('Fjerne kategorien?'))row.remove();
+ row.append(color,name,btn('×',()=>{
+ if(confirm('Fjerne kategorien og dens registreringer?'))row.remove();
  }));
  $('categoryEditor').append(row);
 }
 $('addCategory').onclick=()=>addCategoryRow();
-$('cancelEdit').onclick=()=>$('editDialog').close();
+$('cancelEdit').onclick=()=>{
+ if(!busy)$('editDialog').close();
+};
 $('saveEdit').onclick=()=>run(async()=>{
  const name=$('logName').value.trim();
  if(!name)throw Error('Skriv inn et navn');
  const categories=[...$('categoryEditor').children].map(row=>({
- id:row.dataset.id,
- color:row.children[0].value,
+ id:row.dataset.id,color:row.children[0].value,
  name:row.children[1].value.trim()
  })).filter(c=>c.name);
  if(editing){
@@ -303,22 +421,23 @@ $('saveEdit').onclick=()=>run(async()=>{
  $('editDialog').close();
 });
 
-$('add').onclick=()=>openEdit(null);
 $('templates').onclick=()=>run(async()=>{
  const rows=templates.filter(([name])=>!logs.some(l=>l.name===name))
  .map(([name,items])=>({name,year,
  categories:items.map(([n,c])=>category(n,c)),entries:{}}));
  if(rows.length)await insert(rows);
 });
-$('prev').onclick=()=>{if(!busy){year--;load()}};
-$('next').onclick=()=>{if(!busy){year++;load()}};
+$('prev').onclick=()=>run(async()=>{year--;detailId=null});
+$('next').onclick=()=>run(async()=>{year++;detailId=null});
 
 $('backup').onclick=async()=>{
  const {data,error}=await db.from('pixel_logs').select('*');
  if(error){status(error.message);return}
- const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+ const rows=data.map(({name,year,categories,entries})=>
+ ({name,year,categories,entries}));
+ const blob=new Blob([JSON.stringify(rows)],{type:'application/json'});
  const url=URL.createObjectURL(blob);
- const a=document.createElement('a');
+ const a=el('a');
  a.href=url;a.download='pixel-backup.json';a.click();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
@@ -326,14 +445,19 @@ $('restore').onclick=()=>$('file').click();
 $('file').onchange=()=>run(async()=>{
  const file=$('file').files[0];if(!file)return;
  const rows=JSON.parse(await file.text());
- if(!Array.isArray(rows))throw Error('Ugyldig sikkerhetskopi');
+ if(!Array.isArray(rows)||!rows.every(r=>
+ typeof r.name==='string'&&Number.isInteger(r.year)&&
+ Array.isArray(r.categories)&&r.entries&&
+ typeof r.entries==='object'&&!Array.isArray(r.entries)))
+ throw Error('Ugyldig sikkerhetskopi');
  if(!confirm('Importere som nye kalendere?'))return;
  await insert(rows.map(({name,year,categories,entries})=>
  ({name,year,categories,entries})));
  $('file').value='';
 });
 
-$('signin').onclick=async()=>{
+$('login').onsubmit=async e=>{
+ e.preventDefault();
  status('Logger inn …');
  const {error}=await db.auth.signInWithPassword({
  email:$('email').value.trim(),
@@ -343,17 +467,28 @@ $('signin').onclick=async()=>{
  else $('password').value='';
 };
 $('logout').onclick=async()=>{
+ if(busy)return;
  const {error}=await db.auth.signOut();
  if(error)status(error.message);
 };
 db.auth.onAuthStateChange((event,session)=>{
+ const previous=user?.id;
  user=session?.user||null;
  $('login').hidden=!!user;
  $('app').hidden=!user;
  $('navigation').hidden=!user;
  $('logout').hidden=!user;
- if(user)setTimeout(load,0);
- else{logs=[];$('logs').replaceChildren();status('')}
+ if(user){
+ if(previous!==user.id||event==='INITIAL_SESSION')
+ setTimeout(()=>run(async()=>{}),0);
+ }else{
+ logs=[];detailId=null;activeLog=null;
+ $('logs').replaceChildren();
+ $('detail').replaceChildren();
+ for(const id of ['dayDialog','editDialog'])
+ if($(id).open)$(id).close();
+ status('');
+ }
 });
 </script>
 </body>
